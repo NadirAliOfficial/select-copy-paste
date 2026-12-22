@@ -23,6 +23,26 @@ A tiny Chrome extension: select text to copy it instantly, double-click any edit
 
 Double-click normally selects the word under your cursor. This extension overrides that behavior on editable fields (inputs, textareas, contenteditable) to paste instead. Double-click still works normally everywhere else, like selecting a word on a webpage.
 
+## Description
+
+This Chrome extension automatically copies any text the user selects—whether by mouse drag or keyboard selection—and stores it in a short‑term history (up to 20 entries). When the user double‑clicks an editable field, the extension pastes the most recent copied text (or a pinned snippet) at the cursor position. A popup UI lets the user view, pin, and re‑use recent copies.
+
+## Project Structure
+
+- `manifest.json` – Chrome extension manifest defining permissions and scripts.
+- `content.js` – Content script injected into web pages; handles selection detection, copying, and double‑click paste.
+- `popup.html` – HTML for the extension popup UI.
+- `popup.js` – Logic for the popup UI: displaying history, pins, and toggling the extension.
+- `README.md` – This documentation file.
+- `LICENSE` – MIT license.
+
+## Usage
+
+After loading the unpacked extension, it works automatically:
+- Select any text on a page → it is copied instantly.
+- Double‑click inside an input, textarea, or content‑editable element → the last copied text is pasted.
+- Click the extension icon to open the popup, view history, pin items, or disable the extension.
+
 ## License
 
 MIT
