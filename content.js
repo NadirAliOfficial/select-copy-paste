@@ -10,8 +10,10 @@
   });
 
   let lastCopied = "";
+  let lastSelection = "";
   let debounceTimer = null;
   let lastFocusedEditable = null;
+  let pasting = false;
 
   function isEditable(el) {
     return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
@@ -61,10 +63,15 @@
   }
 
   function maybeCopySelection() {
-    if (!enabled) return;
+    if (!enabled || pasting) return;
     const sel = window.getSelection();
     const text = sel.toString();
-    if (!text.trim() || text === lastCopied) return;
+    if (!text.trim()) {
+      lastSelection = ""; // selection cleared: picking the same text again copies it again
+      return;
+    }
+    if (text === lastSelection) return;
+    lastSelection = text;
     if (isPasswordField(document.activeElement)) return;
 
     // Track internally right away — some pages (e.g. WhatsApp Web) block the
@@ -88,7 +95,17 @@
   }
 
   // Mouse-drag selection
-  document.addEventListener("mouseup", maybeCopySelection);
+  document.addEventListener("mousedown", () => { pasting = false; });
+  document.addEventListener("mouseup", (e) => {
+    // Double-clicking a field selects the word under the cursor. Copying it here would
+    // overwrite the clipboard just before the double-click handler below pastes it.
+    if (e.detail === 2 && isEditable(document.activeElement)) {
+      clearTimeout(debounceTimer);
+      pasting = true;
+      return;
+    }
+    maybeCopySelection();
+  });
 
   // Keyboard selection (Shift+Arrow, Ctrl+A, etc.) — debounced so it only
   // fires once selection settles, not on every intermediate keystroke
@@ -119,10 +136,15 @@
 
   // Double-click an editable field → paste at the cursor
   document.addEventListener("dblclick", async () => {
-    if (!enabled) return;
-    if (!isEditable(document.activeElement)) return;
-    const text = await getClipboardText();
-    if (text) document.execCommand("insertText", false, text);
+    try {
+      if (!enabled) return;
+      if (!isEditable(document.activeElement)) return;
+      const text = await getClipboardText();
+      if (text) document.execCommand("insertText", false, text);
+    } finally {
+      clearTimeout(debounceTimer);
+      pasting = false;
+    }
   });
 
   // Insert requests coming from the popup (history/pin clicks)
